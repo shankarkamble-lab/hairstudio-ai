@@ -10,6 +10,7 @@ import FacialHairStudio, { EyebrowPicker } from '../components/FacialHairStudio.
 import StyleArt from '../components/StyleArt.jsx';
 import Icon from '../components/Icon.jsx';
 import AIStylist from '../components/AIStylist.jsx';
+import FreeGeminiPanel from '../components/FreeGeminiPanel.jsx';
 
 const STEP_LABELS = ['Men or Women', 'Upload Photo', 'Hairstyle', 'Hair Colour', 'Highlights & Details', 'Beard & Moustache', 'Preview & Generate'];
 const STEP_INTRO = [
@@ -160,8 +161,9 @@ export default function Studio() {
               {!changed && <p className="error"><Icon name="info" /> You haven't changed anything yet — pick a hairstyle, colour or facial-hair option.</p>}
               {genError && <p className="error" role="alert"><Icon name="info" /> {genError}</p>}
               <button className="btn btn-primary btn-xl btn-generate" disabled={!photo || !changed} onClick={() => generate()}>
-                <Icon name="sparkles" size={22} /> GENERATE MY LOOK
+                <Icon name="sparkles" size={22} /> {status.mode === 'live' ? 'GENERATE MY LOOK' : 'GENERATE MY LOOK (DEMO)'}
               </button>
+              {status.mode !== 'live' && changed && <FreeGeminiPanel />}
               <p className="muted small center">{status.mode === 'live' ? `Uses ${status.provider} image editing. Your photo is processed in memory and not stored.` : status.mode !== 'live' ? 'Demo mode: your selections are validated and the AI instructions are shown, but no photo is transformed.' : ''}</p>
             </div>
           )}

@@ -30,6 +30,7 @@ export default function Results() {
   }
 
   const demo = active.mode === 'demo';
+  const external = active.mode === 'external';
   const editFrom = (step) => { setLook(active.look); setGender(active.gender); setStep(photo ? step : 1); go('studio'); };
   const toggleCompare = (id) => setCompareIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id].slice(-2)));
   const [ca, cb] = compareIds.map((id) => results.find((r) => r.id === id));
@@ -52,17 +53,17 @@ export default function Results() {
           <Icon name="info" size={22} />
           <div>
             <strong>Demo mode — this is NOT an AI transformation.</strong>
-            <p>The image on the right is your original photo with a demo stamp. Your selections were validated by the server and turned into the AI instructions below, but no AI service is connected. Add an OpenAI or Google Gemini API key to generate real results. <a href="#/setup">How to connect an AI API</a></p>
+            <p>The image on the right is your original photo with a demo stamp. <strong>Free option:</strong> use "Generate free with the Gemini app" on the Preview step for a real AI result. Your selections were validated by the server and turned into the AI instructions below, but no AI service is connected. Add an OpenAI or Google Gemini API key to generate real results. <a href="#/setup">How to connect an AI API</a></p>
           </div>
         </div>
       )}
 
       <div className="results-layout">
         <div className="results-main">
-          <BeforeAfter before={active.original} after={active.image} beforeLabel="Original" afterLabel={demo ? 'Demo (not AI)' : 'AI result'} />
+          <BeforeAfter before={active.original} after={active.image} beforeLabel="Original" afterLabel={demo ? 'Demo (not AI)' : external ? 'Gemini result' : 'AI result'} />
           <div className="pair">
             <figure><img src={active.original} alt="Original photograph" /><figcaption>Original photograph</figcaption></figure>
-            <figure><img src={active.image} alt={demo ? 'Demo placeholder — not AI generated' : 'AI-generated photograph'} /><figcaption>{demo ? 'Demo placeholder' : 'AI-generated photograph'}</figcaption></figure>
+            <figure><img src={active.image} alt={demo ? 'Demo placeholder — not AI generated' : 'AI-generated photograph'} /><figcaption>{demo ? 'Demo placeholder' : external ? 'Generated in the Gemini app' : 'AI-generated photograph'}</figcaption></figure>
           </div>
         </div>
 
@@ -72,7 +73,9 @@ export default function Results() {
           {genError && <p className="error" role="alert"><Icon name="info" /> {genError}</p>}
           <div className="action-grid">
             <button className="btn btn-primary" onClick={() => downloadDataUrl(active.image, `hairstudio-ai-${titleOf(active).toLowerCase().replace(/[^a-z0-9]+/g, '-')}${demo ? '-demo' : ''}.jpg`).catch(() => {})}><Icon name="download" /> Download Image</button>
-            <button className="btn btn-ghost" onClick={() => generate({ lookOverride: active.look, genderOverride: active.gender, originalOverride: active.original })}><Icon name="refresh" /> Regenerate</button>
+            {external
+              ? <button className="btn btn-ghost" onClick={() => { setLook(active.look); setGender(active.gender); setStep(6); go('studio'); }}><Icon name="refresh" /> Regenerate in Gemini</button>
+              : <button className="btn btn-ghost" onClick={() => generate({ lookOverride: active.look, genderOverride: active.gender, originalOverride: active.original })}><Icon name="refresh" /> Regenerate</button>}
             <button className="btn btn-ghost" onClick={() => editFrom(2)}><Icon name="scissors" /> Try Another Hairstyle</button>
             <button className="btn btn-ghost" onClick={() => editFrom(3)}><Icon name="palette" /> Change Hair Colour</button>
             {confirming === 'restart' ? (
