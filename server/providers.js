@@ -87,15 +87,68 @@ async function gemini({ imageBuffer, mimeType, prompt }) {
   return { b64: img.data, mimeType: img.mime_type || img.mimeType || 'image/png' };
 }
 
+// ------------------------------------------------------------- Cloudflare Workers AI (free daily allowance)
+// FLUX.2 [klein] image editing. Docs: https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/
+// Reference images must be smaller than 512x512, so the browser also sends a small copy (`smallBuffer`).
+function jpegSize(buf) {
+  let i = 2;
+  while (i < buf.length - 9) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const m = buf[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+async function cloudflare({ imageBuffer, smallBuffer, prompt }) {
+  const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const model = process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-4b';
+  const ref = smallBuffer || imageBuffer;
+  const size = jpegSize(ref) || { w: 3, h: 4 };
+  const scale = 1024 / Math.max(size.w, size.h);
+  const r16 = (n) => Math.max(256, Math.round((n * scale) / 16) * 16);
+  const form = new FormData();
+  form.append('prompt', prompt.slice(0, 2000));
+  form.append('width', String(r16(size.w)));
+  form.append('height', String(r16(size.h)));
+  form.append('input_image_0', new Blob([ref], { type: 'image/jpeg' }), 'photo.jpg');
+  let res;
+  try {
+    res = await fetch(`${process.env.CLOUDFLARE_BASE_URL || 'https://api.cloudflare.com/client/v4'}/accounts/${encodeURIComponent(account)}/ai/run/${model}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` }, body: form, signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (err) {
+    throw new ProviderError(err.name === 'TimeoutError' ? 'Cloudflare took too long to respond. Please try again.' : 'Could not reach Cloudflare.', 504);
+  }
+  const type = res.headers.get('content-type') || '';
+  if (res.ok && type.startsWith('image/')) return { b64: Buffer.from(await res.arrayBuffer()).toString('base64'), mimeType: type };
+  const text = await res.text();
+  let json = null; try { json = JSON.parse(text); } catch { /* not JSON */ }
+  if (!res.ok || json?.success === false) {
+    const detail = json?.errors?.map((e) => e.message).join('; ') || text.slice(0, 300);
+    console.error(`[Cloudflare] HTTP ${res.status}: ${detail}`);
+    if (res.status === 401 || res.status === 403) throw new ProviderError('Cloudflare rejected the API token or account ID. Check them in your settings.', 502);
+    if (res.status === 429 || /neuron|limit|quota/i.test(detail)) throw new ProviderError("Today's free AI allowance is used up. It resets every day at 05:30 IST — please try again later.", 429);
+    if (/nsfw|safety|flagged/i.test(detail)) throw new ProviderError('The AI service declined this photo. Try a different photo.', 422);
+    throw new ProviderError(`Cloudflare returned an error (${res.status}). Details were logged on the server.`);
+  }
+  const b64 = json?.result?.image || json?.image;
+  if (!b64) throw new ProviderError('Cloudflare did not return an image. Please try again.');
+  return { b64: String(b64).replace(/^data:[^,]+,/, ''), mimeType: 'image/jpeg' };
+}
+
 const PROVIDERS = {
   openai: { run: openai, keyVar: 'OPENAI_API_KEY', label: 'OpenAI', model: () => process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-sunburst' },
   gemini: { run: gemini, keyVar: 'GEMINI_API_KEY', label: 'Google Gemini', model: () => process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image' },
+  cloudflare: { run: cloudflare, keyVar: 'CLOUDFLARE_API_TOKEN', extraVar: 'CLOUDFLARE_ACCOUNT_ID', label: 'Cloudflare Workers AI (free)', model: () => process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-4b' },
 };
+const ready = (p) => !!process.env[p.keyVar] && (!p.extraVar || !!process.env[p.extraVar]);
 
 // Picks the provider from AI_PROVIDER, or the first one that has a key.
+export { jpegSize };
 export function activeProvider() {
   const wanted = (process.env.AI_PROVIDER || '').toLowerCase();
-  if (wanted && PROVIDERS[wanted]) return process.env[PROVIDERS[wanted].keyVar] ? { id: wanted, ...PROVIDERS[wanted] } : null;
-  for (const [id, p] of Object.entries(PROVIDERS)) if (process.env[p.keyVar]) return { id, ...p };
+  if (wanted && PROVIDERS[wanted] && ready(PROVIDERS[wanted])) return { id: wanted, ...PROVIDERS[wanted] };
+  for (const [id, p] of Object.entries(PROVIDERS)) if (ready(p)) return { id, ...p };
   return null;
 }

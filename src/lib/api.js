@@ -19,8 +19,8 @@ async function request(path, options) {
 
 export const getStatus = () => request('/api/status');
 
-export const generateLook = ({ image, gender, look }) => request('/api/generate', {
+export const generateLook = ({ image, imageSmall, gender, look }) => request('/api/generate', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ image, gender, look }),
+  body: JSON.stringify({ image, imageSmall, gender, look }),
 });

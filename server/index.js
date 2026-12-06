@@ -107,8 +107,8 @@ function status() {
     mode: 'demo',
     message: 'No AI image-editing API key is configured on the server, so HairStudio AI is running in DEMO MODE. Demo mode shows the full workflow and the exact edit instructions, but does not transform your photo.',
     setup: [
-      'Copy .env.example to .env in the project folder.',
-      'Add ONE key: OPENAI_API_KEY=... (OpenAI GPT Image edits) or GEMINI_API_KEY=... (Google Gemini image editing).',
+      'Add the keys as environment variables on your host (Render → Environment), or in a .env file when running locally.',
+      'FREE: add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (Cloudflare Workers AI, free daily allowance). Or a paid key: OPENAI_API_KEY or GEMINI_API_KEY.',
       'Restart the server (npm run dev or npm start). The badge will switch to "AI connected".',
     ],
   };
@@ -120,6 +120,7 @@ async function handleGenerate(req, res) {
   if (rateLimited(ip)) return send(res, 429, { error: 'Too many generations in the last hour. Please try again later.' });
   const body = await readJson(req);
   const { buf, type } = decodeImage(body.image);
+  const small = body.imageSmall ? decodeImage(body.imageSmall) : null;
   const { prompt, summary } = buildPrompt(body.look, body.gender);
   const provider = activeProvider();
   if (!provider) {
@@ -127,7 +128,7 @@ async function handleGenerate(req, res) {
     return send(res, 200, { mode: 'demo', summary, prompt, ...status() });
   }
   const started = Date.now();
-  const out = await provider.run({ imageBuffer: buf, mimeType: type, prompt });
+  const out = await provider.run({ imageBuffer: buf, smallBuffer: small?.type === 'image/jpeg' ? small.buf : null, mimeType: type, prompt });
   console.log(`[generate] ${provider.label} ok in ${((Date.now() - started) / 1000).toFixed(1)}s`);
   // `buf` and the result go out of scope here — nothing is persisted.
   return send(res, 200, { mode: 'live', provider: provider.label, summary, image: `data:${out.mimeType};base64,${out.b64}` });

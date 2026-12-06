@@ -39,15 +39,16 @@ export function Setup() {
         <button className="btn btn-ghost btn-sm" onClick={refreshStatus}><Icon name="refresh" /> Re-check</button>
       </div>
       <div className="prose">
-        <p>HairStudio AI edits your actual photo with an <strong>image-to-image editing model</strong>, so your face, skin tone, expression, clothes and background are preserved and only the hair, facial hair and brows change. Two providers are supported out of the box:</p>
+        <p>HairStudio AI edits your actual photo with an <strong>image-to-image editing model</strong>, so your face, skin tone, expression, clothes and background are preserved and only the hair, facial hair and brows change. Three providers are supported out of the box:</p>
         <ul>
+          <li><strong>Cloudflare Workers AI — free</strong>: FLUX.2 [klein] image editing with a free daily allowance and no credit card. Create a free account at dash.cloudflare.com, copy your <em>Account ID</em> (Workers AI page), and create an API token with the <em>Workers AI</em> template.</li>
           <li><strong>OpenAI</strong> — GPT Image edits endpoint (<code>/v1/images/edits</code>). Get a key at platform.openai.com/api-keys.</li>
           <li><strong>Google Gemini</strong> — Nano Banana image editing (<code>generateContent</code>). Get a key at aistudio.google.com/apikey.</li>
         </ul>
         <h3>Add your key securely</h3>
         <ol>
-          <li>In the project folder, copy <code>.env.example</code> to <code>.env</code>.</li>
-          <li>Paste <strong>one</strong> key: <code>OPENAI_API_KEY=sk-…</code> or <code>GEMINI_API_KEY=…</code></li>
+          <li>On Render: open your service → <strong>Environment</strong>. Running locally: copy <code>.env.example</code> to <code>.env</code>.</li>
+          <li>Free: add <code>CLOUDFLARE_ACCOUNT_ID</code> and <code>CLOUDFLARE_API_TOKEN</code>. Or a paid key: <code>OPENAI_API_KEY</code> or <code>GEMINI_API_KEY</code>.</li>
           <li>Restart the server (<code>npm run dev</code> or <code>npm start</code>) and press Re-check above.</li>
         </ol>
         <p className="muted">Keys are read only by the Node server. Never put a key in frontend code or commit <code>.env</code> to git. When deploying, set the same values as environment variables on your host.</p>

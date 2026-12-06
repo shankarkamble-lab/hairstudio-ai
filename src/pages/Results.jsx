@@ -53,7 +53,7 @@ export default function Results() {
           <Icon name="info" size={22} />
           <div>
             <strong>Demo mode — this is NOT an AI transformation.</strong>
-            <p>The image on the right is your original photo with a demo stamp. <strong>Free option:</strong> use "Generate free with the Gemini app" on the Preview step for a real AI result. Your selections were validated by the server and turned into the AI instructions below, but no AI service is connected. Add an OpenAI or Google Gemini API key to generate real results. <a href="#/setup">How to connect an AI API</a></p>
+            <p>The image on the right is your original photo with a demo stamp. <strong>Free option:</strong> use "Generate free with the Gemini app" on the Preview step for a real AI result. Your selections were validated by the server and turned into the AI instructions below, but no AI service is connected. Add a free Cloudflare Workers AI token (or an OpenAI / Gemini key) to generate real results. <a href="#/setup">How to connect an AI API</a></p>
           </div>
         </div>
       )}

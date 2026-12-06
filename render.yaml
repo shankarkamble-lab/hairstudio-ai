@@ -11,6 +11,8 @@ services:
     healthCheckPath: /api/status
     envVars:
       - key: AI_PROVIDER
-        value: gemini
-      - key: GEMINI_API_KEY
-        sync: false   # paste your key in the Render dashboard
+        value: cloudflare
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false   # free — paste in the Render dashboard
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false

@@ -37,7 +37,13 @@ export async function prepareImage(file) {
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
-    return { dataUrl: canvas.toDataURL('image/jpeg', 0.92), width: w, height: h, name: file.name };
+    // Small copy (< 512 px) for AI models that only accept small reference images.
+    const ss = Math.min(1, 504 / Math.max(img.naturalWidth, img.naturalHeight));
+    const sc = document.createElement('canvas');
+    sc.width = Math.round(img.naturalWidth * ss); sc.height = Math.round(img.naturalHeight * ss);
+    const sctx = sc.getContext('2d'); sctx.fillStyle = '#fff'; sctx.fillRect(0, 0, sc.width, sc.height);
+    sctx.drawImage(img, 0, 0, sc.width, sc.height);
+    return { dataUrl: canvas.toDataURL('image/jpeg', 0.92), smallDataUrl: sc.toDataURL('image/jpeg', 0.92), width: w, height: h, name: file.name };
   } finally {
     URL.revokeObjectURL(url);
   }

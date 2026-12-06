@@ -80,6 +80,7 @@ export function StudioProvider({ children }) {
   // ---- AI generation (real call to our backend; demo mode is labelled, never faked)
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState('');
+  const smallFor = (src) => results.find((r) => r.original === src)?.small;
   const generate = useCallback(async ({ lookOverride, genderOverride, originalOverride } = {}) => {
     const src = originalOverride || photo?.dataUrl;
     const g = genderOverride || gender;
@@ -88,10 +89,10 @@ export function StudioProvider({ children }) {
     setGenerating(true); setGenError('');
     try {
       // No server reachable (opened as a file or static host): run the same validation locally, in clearly labelled demo mode.
-      const res = status.mode === 'offline' ? { mode: 'demo', ...buildPrompt(l, g) } : await generateLook({ image: src, gender: g, look: l });
+      const res = status.mode === 'offline' ? { mode: 'demo', ...buildPrompt(l, g) } : await generateLook({ image: src, imageSmall: originalOverride ? smallFor(src) : photo?.smallDataUrl, gender: g, look: l });
       const image = res.mode === 'live' ? res.image : await demoStamp(src);
       addResult({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, image, original: src, mode: res.mode,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, image, original: src, small: originalOverride ? smallFor(src) : photo?.smallDataUrl, mode: res.mode,
         provider: res.provider, prompt: res.prompt, summary: res.summary, look: l, gender: g, createdAt: new Date().toISOString(),
       });
       go('results');
@@ -102,7 +103,7 @@ export function StudioProvider({ children }) {
     } finally {
       setGenerating(false);
     }
-  }, [photo, gender, look, addResult, go, status.mode]);
+  }, [photo, gender, look, addResult, go, status.mode, results]);
 
   // Privacy: wipe the photo and every generated image from memory.
   const deleteMyImages = useCallback(() => {
