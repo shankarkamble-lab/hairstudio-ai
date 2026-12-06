@@ -1,0 +1,16 @@
+# Render Blueprint — one free Node web service. The built site is committed in dist/,
+# and the server has no dependencies, so no install step is needed.
+services:
+  - type: web
+    name: hairstudio-ai
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: node --version
+    startCommand: node server/index.js
+    healthCheckPath: /api/status
+    envVars:
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false   # paste your key in the Render dashboard
